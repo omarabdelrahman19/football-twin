@@ -1,5 +1,7 @@
 # Football Twin
 
+> **Live Demo:** https://omarabdelrahman19.github.io/football-twin/
+
 Editorial tactical style-fingerprint and player similarity workbench built from official **StatsBomb Open Data** across six modern men's competitions: **FIFA World Cup (2018, 2022)**, **UEFA Euro (2020, 2024)**, **Copa America (2024)**, and **1. Bundesliga (2023/2024)**.
 
 ## Key Capabilities
