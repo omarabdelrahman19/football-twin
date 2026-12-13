@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="booth">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self';">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta name="referrer" content="no-referrer">
+  <title>Football Twin — Tactical Style Scouting</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="viz.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+
+  <!-- ===== Single-Row 52px Command Bar ===== -->
+  <header class="command-bar" role="banner">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+        <circle class="bm-target" cx="11" cy="16" r="8" fill="none" stroke="currentColor" stroke-width="2.5"/>
+        <circle class="bm-twin" cx="21" cy="16" r="8" fill="none" stroke="currentColor" stroke-width="2.5"/>
+      </svg>
+      <span class="brand-name">FOOTBALL TWIN</span>
+    </div>
+
+    <!-- Instant Search + Compact Inline Presets inside Dropdown -->
+    <div class="search" role="search" id="search-wrap">
+      <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M16 16l5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <input id="search-input" type="search" placeholder="Search player, team or role…" autocomplete="off" spellcheck="false"
+             role="combobox" aria-expanded="false" aria-controls="search-results" aria-label="Search players">
+      <kbd class="kbd" aria-hidden="true">/</kbd>
+
+      <div class="search-dropdown" id="search-dropdown" hidden>
+        <div class="presets-bar" id="presets-bar">
+          <span class="micro presets-label">Presets</span>
+          <div class="presets" id="preset-chips" aria-label="Quick scouting presets"></div>
+        </div>
+        <ul id="search-results" class="search-results" role="listbox"></ul>
+      </div>
+    </div>
+
+    <!-- Filters Popover Anchor -->
+    <div class="pop-anchor" id="filters-anchor">
+      <button id="filters-btn" class="btn-ghost" type="button" aria-expanded="false" aria-controls="filters-popover">
+        <svg class="btn-ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M6 10h8M8.5 15h3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        <span id="filters-btn-label">Filters</span>
+      </button>
+
+      <div class="popover filters-popover" id="filters-popover" role="dialog" aria-label="Scouting filters" hidden>
+        <div class="pop-head">
+          <span class="micro">Scouting Filters</span>
+          <button class="link-btn" id="filters-reset" type="button" disabled>Reset Filters</button>
+        </div>
+
+        <div class="pop-field">
+          <span class="micro">Similarity Scope</span>
+          <div class="scope-toggle" role="radiogroup" aria-label="Similarity scope" id="scope-toggle">
+            <button type="button" role="radio" aria-checked="true" class="scope-btn is-active" data-scope="pos">Same Position</button>
+            <button type="button" role="radio" aria-checked="false" class="scope-btn" data-scope="all">All Outfield</button>
+          </div>
+        </div>
+
+        <div class="pop-field">
+          <span class="micro">Position Bucket</span>
+          <div class="filter-group" role="group" aria-label="Position group filter" id="position-pills">
+            <button class="pill is-active" type="button" data-pos="ALL" aria-pressed="true">ALL</button>
+            <button class="pill" type="button" data-pos="CB" aria-pressed="false">CB</button>
+            <button class="pill" type="button" data-pos="FB" aria-pressed="false">FB</button>
+            <button class="pill" type="button" data-pos="DM/CM" aria-pressed="false">DM/CM</button>
+            <button class="pill" type="button" data-pos="AM/W" aria-pressed="false">AM/W</button>
+            <button class="pill" type="button" data-pos="ST" aria-pressed="false">ST</button>
+          </div>
+        </div>
+
+        <div class="pop-field">
+          <span class="micro">Minimum Minutes</span>
+          <div class="filter-group" role="group" aria-label="Minimum minutes played" id="minutes-pills">
+            <button class="pill" type="button" data-min="180" aria-pressed="false">180+</button>
+            <button class="pill is-active" type="button" data-min="270" aria-pressed="true">270+</button>
+            <button class="pill" type="button" data-min="360" aria-pressed="false">360+</button>
+            <button class="pill" type="button" data-min="450" aria-pressed="false">450+</button>
+            <button class="pill" type="button" data-min="900" aria-pressed="false">900+</button>
+          </div>
+        </div>
+
+        <div class="pop-grid">
+          <label class="pop-field">
+            <span class="micro">Competition</span>
+            <select id="competition-filter" aria-label="Competition filter">
+              <option value="ALL">All Competitions</option>
+            </select>
+          </label>
+          <label class="pop-field">
+            <span class="micro">Archetype</span>
+            <select id="archetype-filter" aria-label="Archetype filter">
+              <option value="ALL">All Archetypes</option>
+            </select>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Weights Popover Anchor (offset right so left Twins rail stays visible while dragging) -->
+    <div class="pop-anchor" id="weights-anchor">
+      <button id="weights-btn" class="btn-ghost" type="button" aria-expanded="false" aria-controls="weights-popover">
+        <svg class="btn-ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 6h12M4 10h12M4 14h12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="6" r="1.8" fill="currentColor"/><circle cx="13" cy="10" r="1.8" fill="currentColor"/><circle cx="7" cy="14" r="1.8" fill="currentColor"/></svg>
+        <span>Weights</span>
+        <span class="ind-dot" id="weights-dot" hidden aria-label="Custom weights active"></span>
+      </button>
+
+      <div class="popover weights-popover" id="weights-popover" role="dialog" aria-label="Scouting Lab tactical weights" hidden>
+        <div class="pop-head">
+          <span class="micro">Scouting Lab · Pillar Weights</span>
+          <button class="link-btn" id="lab-reset" type="button" disabled>Reset</button>
+        </div>
+        <label class="slider-row">
+          <span class="slider-name">Possession</span>
+          <input type="range" id="w-possession" min="0.5" max="2" step="0.05" value="1" aria-label="Possession weight">
+          <output class="num" id="wo-possession" for="w-possession">1.00×</output>
+        </label>
+        <label class="slider-row">
+          <span class="slider-name">Attacking</span>
+          <input type="range" id="w-attacking" min="0.5" max="2" step="0.05" value="1" aria-label="Attacking weight">
+          <output class="num" id="wo-attacking" for="w-attacking">1.00×</output>
+        </label>
+        <label class="slider-row">
+          <span class="slider-name">Defending</span>
+          <input type="range" id="w-defending" min="0.5" max="2" step="0.05" value="1" aria-label="Defending weight">
+          <output class="num" id="wo-defending" for="w-defending">1.00×</output>
+        </label>
+        <p class="pop-hint muted">Drag sliders to re-score and FLIP-reorder Twins live.</p>
+      </div>
+    </div>
+
+    <!-- Raw / PAdj Segmented Toggle -->
+    <span class="seg bar-seg" id="padj-toggle" role="group" aria-label="Raw or possession-adjusted defensive metrics">
+      <button type="button" class="seg-btn is-active" data-padj="0" aria-pressed="true">Raw</button>
+      <button type="button" class="seg-btn" data-padj="1" aria-pressed="false">PAdj</button>
+    </span>
+
+    <!-- Right-Aligned High-Frequency Utilities -->
+    <div class="bar-actions">
+      <button id="open-shortlist" class="btn-ghost" type="button" aria-haspopup="dialog" title="Saved shortlist (S to bookmark)">
+        <span aria-hidden="true">★</span>
+        <span>Shortlist</span>
+        <span class="count-badge num" id="shortlist-count">0</span>
+      </button>
+
+      <button id="open-method" class="btn-ghost" type="button" aria-haspopup="dialog">Methodology</button>
+
+      <span class="seg bar-seg" id="theme-toggle" role="group" aria-label="Color theme">
+        <button type="button" class="seg-btn is-active" data-theme-val="booth" aria-pressed="true">Booth</button>
+        <button type="button" class="seg-btn" data-theme-val="paper" aria-pressed="false">Paper</button>
+      </span>
+    </div>
+  </header>
+
+  <!-- ===== Split Workbench: Recessed "Explore" Rail vs. Elevated "Read" Workspace ===== -->
+  <main class="workbench" id="dashboard" data-state="loading">
+
+    <!-- Left Recessed "Explore" Scouting Rail -->
+    <aside class="rail" aria-label="Top 5 tactical twins">
+      <div class="rail-head">
+        <h2 class="micro" id="twins-title">Top 5 Tactical Twins</h2>
+        <span class="micro scope-label" id="scope-label">Same Position</span>
+      </div>
+      <ol class="twin-list" id="twin-list"></ol>
+      <p class="empty-note" id="twins-empty" hidden>No twins available for the current filters.</p>
+    </aside>
+
+    <!-- Right Elevated "Read" Workspace -->
+    <div class="workspace" id="workspace">
+
+      <!-- Player Dossier Header -->
+      <section class="dossier" id="dossier" aria-live="polite" aria-label="Player dossier">
+        <div class="dossier-id">
+          <div class="dossier-tags">
+            <span class="chip chip-pos" id="target-pos">—</span>
+            <span class="badge badge-archetype" id="target-archetype">Tactical archetype</span>
+            <span class="badge badge-warn" id="target-small" hidden>Small Sample</span>
+            <div class="dossier-actions">
+              <button class="btn-ghost btn-bookmark" id="bookmark-btn" type="button" aria-pressed="false" title="Save to shortlist (S)">
+                <span class="bm-icon" aria-hidden="true">☆</span><span class="bm-label">Save</span>
+              </button>
+              <button id="export-csv" class="btn-export" type="button" title="Export target and top 5 twins to CSV">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span>Export Brief (CSV)</span>
+              </button>
+            </div>
+          </div>
+          <h1 class="target-name" id="target-name">Select a player</h1>
+          <p class="target-team" id="target-team">Press <kbd class="kbd">/</kbd> to search</p>
+          <dl class="meta-row">
+            <div><dt class="micro">Minutes</dt><dd class="num" id="target-minutes">—</dd></div>
+            <div><dt class="micro">Matches</dt><dd class="num" id="target-matches">—</dd></div>
+            <div><dt class="micro">Position</dt><dd id="target-role">—</dd></div>
+            <div><dt class="micro">npxG / Shot</dt><dd class="num" id="target-npxgps">—</dd></div>
+          </dl>
+          <p class="target-comps micro" id="target-comps"></p>
+        </div>
+
+        <div class="pillars" id="pillars" aria-label="Pillar index scores out of 99">
+          <div class="pillar" data-key="possession_index">
+            <span class="micro">Possession</span>
+            <span class="pillar-line"><span class="pillar-val num">—</span><span class="pillar-of micro">/99</span><span class="pillar-twin num"></span></span>
+            <span class="pillar-bar"><span class="pillar-fill"></span><span class="pillar-fill pillar-fill-twin"></span></span>
+          </div>
+          <div class="pillar" data-key="attacking_index">
+            <span class="micro">Attacking</span>
+            <span class="pillar-line"><span class="pillar-val num">—</span><span class="pillar-of micro">/99</span><span class="pillar-twin num"></span></span>
+            <span class="pillar-bar"><span class="pillar-fill"></span><span class="pillar-fill pillar-fill-twin"></span></span>
+          </div>
+          <div class="pillar" data-key="defending_index">
+            <span class="micro" id="pillar-def-label">Defending</span>
+            <span class="pillar-line"><span class="pillar-val num">—</span><span class="pillar-of micro">/99</span><span class="pillar-twin num"></span></span>
+            <span class="pillar-bar"><span class="pillar-fill"></span><span class="pillar-fill pillar-fill-twin"></span></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Main Analysis Stage -->
+      <section class="stage" id="stage" aria-label="Scouting stage">
+        <div class="stage-head">
+          <div class="tabs" role="tablist" aria-label="Stage views" id="view-tabs" style="--i:0">
+            <button class="tab is-active" role="tab" type="button" aria-selected="true" data-view="report">Scouting Report</button>
+            <button class="tab" role="tab" type="button" aria-selected="false" data-view="radar">Radar</button>
+            <button class="tab" role="tab" type="button" aria-selected="false" data-view="pitch">Pitch Zones</button>
+            <button class="tab" role="tab" type="button" aria-selected="false" data-view="umap">UMAP Universe</button>
+            <span class="tab-indicator" aria-hidden="true"></span>
+          </div>
+          <div class="legend" aria-label="Legend">
+            <span class="legend-item"><i class="dot dot-target"></i><span class="legend-name" id="legend-target">Target</span></span>
+            <span class="legend-item"><i class="dot dot-twin"></i><span class="legend-name" id="legend-twin">Twin</span><span class="score-big num" id="compare-score">—</span></span>
+          </div>
+        </div>
+
+        <div class="stage-body" id="stage-body" data-view="report">
+
+          <!-- Head-to-head report -->
+          <section class="panel report-panel" id="report-panel">
+            <div class="panel-title micro">Head-to-head · percentile vs position group <span class="muted" id="report-note">· hover a row to highlight its radar axis</span></div>
+            <div class="report-scroll">
+              <table class="report" id="report-table">
+                <thead>
+                  <tr>
+                    <th scope="col" class="col-metric">Metric</th>
+                    <th scope="col" class="col-val"><span class="th-dot th-target"></span><span id="th-target">Target</span></th>
+                    <th scope="col" class="col-bars">Percentile (0–99)</th>
+                    <th scope="col" class="col-val"><span class="th-dot th-twin"></span><span id="th-twin">Twin</span></th>
+                    <th scope="col" class="col-delta">Δ</th>
+                  </tr>
+                </thead>
+                <tbody id="report-body"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- Radar -->
+          <figure class="panel radar-panel" id="radar-panel">
+            <figcaption class="panel-title micro">Percentile Radar <span class="muted">· vs position group</span></figcaption>
+            <div class="radar-wrap" id="radar-container"></div>
+          </figure>
+
+          <!-- Pitch zones -->
+          <figure class="panel pitch-panel" id="pitch-panel">
+            <figcaption class="panel-title micro">
+              <span>18-Zone Action Density <span class="muted">· hover or click a zone to inspect</span></span>
+              <span class="seg" id="pitch-modes" role="group" aria-label="Pitch heatmap mode">
+                <button type="button" class="seg-btn" data-mode="target" aria-pressed="false">Target</button>
+                <button type="button" class="seg-btn" data-mode="twin" aria-pressed="false">Twin</button>
+                <button type="button" class="seg-btn is-active" data-mode="both" aria-pressed="true">Side-by-Side</button>
+              </span>
+            </figcaption>
+            <div class="zone-readout" id="zone-readout" aria-live="polite">
+              <span class="zr-name" id="zr-name">Hover or click a zone</span>
+              <span class="zr-cell"><i class="dot dot-target"></i><span class="micro">Target</span><b class="num" id="zr-target">—</b></span>
+              <span class="zr-cell"><i class="dot dot-twin"></i><span class="micro">Twin</span><b class="num" id="zr-twin">—</b></span>
+              <span class="zr-cell"><span class="micro">Δ</span><b class="num" id="zr-delta">—</b></span>
+            </div>
+            <div class="pitch-wrap" id="pitch-container"></div>
+          </figure>
+
+          <!-- UMAP -->
+          <figure class="panel umap-panel" id="umap-panel">
+            <figcaption class="panel-title micro">Style Universe <span class="muted">· 2D cosine UMAP tactical projection · scroll to zoom, drag to pan</span></figcaption>
+            <div class="umap-wrap" id="umap-container">
+              <canvas id="umap-canvas" aria-label="UMAP style universe of outfield players" role="img"></canvas>
+
+              <div class="umap-hud-top" role="toolbar" aria-label="Style Universe map controls">
+                <div class="umap-hud-group">
+                  <span class="umap-hud-label micro">Color</span>
+                  <span class="seg umap-seg" id="umap-color-mode" role="group" aria-label="Dot color mode">
+                    <button type="button" class="seg-btn is-active" data-color="position" aria-pressed="true">Position</button>
+                    <button type="button" class="seg-btn" data-color="archetype" aria-pressed="false">Archetype</button>
+                  </span>
+                </div>
+
+                <button type="button" class="umap-btn" id="umap-dim-field" aria-pressed="false" title="Dim background field players to isolate Target and Twins">Dim Field</button>
+
+                <div class="umap-hud-group">
+                  <button type="button" class="umap-btn" id="umap-focus-target" title="Fly camera to Target and Twins">Focus Target</button>
+                  <button type="button" class="umap-btn" id="umap-reset" title="Reset full map view">Reset View</button>
+                  <button class="umap-btn umap-btn-icon num" type="button" id="umap-zoom-in" aria-label="Zoom in" title="Zoom in">+</button>
+                  <button class="umap-btn umap-btn-icon num" type="button" id="umap-zoom-out" aria-label="Zoom out" title="Zoom out">−</button>
+                </div>
+              </div>
+
+              <div class="umap-legend" id="umap-legend" aria-label="Map color legend"></div>
+
+              <div class="tooltip umap-hover-card" id="umap-tooltip" role="tooltip" hidden>
+                <div class="uhc-top">
+                  <strong class="tt-name"></strong>
+                  <span class="tt-badge num"></span>
+                </div>
+                <span class="tt-arch"></span>
+                <span class="tt-meta num"></span>
+              </div>
+            </div>
+          </figure>
+        </div>
+      </section>
+
+      <footer class="site-footer">
+        <span>Data: StatsBomb Open Data</span>
+        <span class="sep">·</span>
+        <span>Shortcuts: <kbd class="kbd">/</kbd> search <kbd class="kbd">1</kbd>–<kbd class="kbd">4</kbd> views <kbd class="kbd">S</kbd> save</span>
+        <span class="sep">·</span>
+        <span>100% local &amp; offline</span>
+      </footer>
+    </div>
+
+    <!-- Loading skeleton -->
+    <div class="skeleton-layer" id="skeleton" aria-hidden="true">
+      <div class="skel skel-rail"></div>
+      <div class="skel skel-dossier"></div>
+      <div class="skel skel-stage"></div>
+    </div>
+    <p class="error-note" id="load-error" role="alert" hidden></p>
+  </main>
+
+  <!-- ===== Shortlist drawer ===== -->
+  <div class="drawer-backdrop" id="drawer-backdrop"></div>
+  <aside class="drawer" id="drawer" aria-hidden="true" aria-labelledby="drawer-title" role="dialog" inert>
+    <div class="drawer-head">
+      <h2 id="drawer-title">Scouting Shortlist</h2>
+      <div class="drawer-actions">
+        <button class="btn-ghost" id="shortlist-export" type="button">Export CSV</button>
+        <button class="icon-btn" id="drawer-close" type="button" aria-label="Close shortlist">✕</button>
+      </div>
+    </div>
+    <p class="empty-note" id="shortlist-empty">No saved players yet. Press <kbd class="kbd">S</kbd> or use the Save button on a player dossier.</p>
+    <ul class="shortlist" id="shortlist-list"></ul>
+  </aside>
+
+  <!-- ===== Methodology modal ===== -->
+  <dialog class="method" id="method-dialog" aria-labelledby="method-title">
+    <div class="method-head">
+      <h2 id="method-title">Methodology</h2>
+      <button class="icon-btn" id="method-close" type="button" aria-label="Close methodology">✕</button>
+    </div>
+    <div class="method-body">
+      <h3 class="micro">12-metric tactical fingerprint</h3>
+      <ul>
+        <li><b>Possession &amp; Progression:</b> Passes/90, Pass Completion %, Progressive Passes/90, Progressive Carries/90.</li>
+        <li><b>Attacking &amp; Creation:</b> Non-penalty xG/90, xA/90, Shots/90, Successful Dribbles/90.</li>
+        <li><b>Defending &amp; Spatial:</b> Pressures/90, Tackles + Interceptions/90, average action height (X) and width (Y).</li>
+      </ul>
+      <h3 class="micro">Cosine similarity &amp; Scouting Lab weights</h3>
+      <p>Each metric is standardized (z-score). A twin is the player whose standardized vector has the highest cosine similarity with the target; the match score is that similarity on a 0–100% scale. The Weights popover multiplies every metric of a pillar by 0.5×–2.0× before the cosine is computed, so twins are re-ranked live in your browser.</p>
+      <h3 class="micro">Percentiles</h3>
+      <p>Bars and radar axes show 0–99 percentile ranks against players in the same position group who meet the reliability minutes threshold.</p>
+      <h3 class="micro">PAdj (possession-adjusted defending)</h3>
+      <p><code>PAdj metric = metric × 0.5 / (1 − team possession)</code>, applied to Pressures/90 and Tackles + Interceptions/90. Team possession is the share of possession events across the player's matches, clamped to 25–72% to avoid extreme multipliers. Use the Raw / PAdj toggle to compare players from dominant and defensive sides fairly.</p>
+      <h3 class="micro">18-zone pitch binning</h3>
+      <p>The 120×80 StatsBomb pitch is split into 6 zones along the length and 3 channels across the width. Each zone shows the share of the player's on-ball actions (dead-ball restarts excluded) located there.</p>
+      <h3 class="micro">Small-sample threshold</h3>
+      <p>Players with fewer than 360 minutes are flagged <i>Small Sample</i>: short tournament samples should be treated as indicative.</p>
+      <h3 class="micro">Data</h3>
+      <p>Official StatsBomb Open Data (FIFA World Cup 2018 &amp; 2022, UEFA Euro 2020 &amp; 2024, Copa America 2024, 1. Bundesliga 2023/2024). No ages or birthdates are shown when absent from open data.</p>
+    </div>
+  </dialog>
+
+  <!-- Twin card template (cloned by app.js; filled via textContent only) -->
+  <template id="twin-template">
+    <li class="twin-item">
+      <button class="twin-card" type="button" aria-pressed="false">
+        <span class="twin-rank num"></span>
+        <span class="twin-main">
+          <span class="twin-top">
+            <span class="twin-name"></span>
+            <span class="chip chip-pos twin-pos"></span>
+          </span>
+          <span class="twin-role">
+            <span class="twin-arch"></span>
+            <span class="badge badge-warn twin-small" hidden>Small Sample</span>
+            <span class="twin-gap num"></span>
+          </span>
+          <span class="twin-team micro"></span>
+          <span class="score-bar" role="presentation"><span class="score-fill"></span></span>
+          <span class="drivers"></span>
+        </span>
+        <span class="twin-score num"></span>
+      </button>
+      <button class="twin-swap" type="button" aria-label="Promote twin to target" title="Promote to Target">⇄</button>
+      <div class="tradeoff" hidden>
+        <div class="tradeoff-col tradeoff-up">
+          <h3 class="micro">Upgrades · stronger than target</h3>
+          <ul class="tradeoff-list"></ul>
+        </div>
+        <div class="tradeoff-col tradeoff-down">
+          <h3 class="micro">Trade-offs / risks · weaker</h3>
+          <ul class="tradeoff-list"></ul>
+        </div>
+      </div>
+    </li>
+  </template>
+
+  <!-- Shortlist item template -->
+  <template id="shortlist-template">
+    <li class="sl-item">
+      <div class="sl-head">
+        <button class="sl-open" type="button"><span class="sl-name"></span><span class="chip chip-pos sl-pos"></span></button>
+        <button class="sl-remove icon-btn" type="button" aria-label="Remove from shortlist">✕</button>
+      </div>
+      <p class="sl-meta micro"></p>
+      <textarea class="sl-note" rows="2" maxlength="400" placeholder="Scouting note…" aria-label="Scouting note"></textarea>
+    </li>
+  </template>
+</body>
+</html>

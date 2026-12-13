@@ -1,0 +1,17 @@
+# Football Twin — pinned, quarantined dependencies (PyPI allowlist only).
+# Every pin is far older than the 14-day quarantine window.
+# Verify each release date on https://pypi.org/project/<name>/#history before installing.
+# Target interpreter: Python 3.10 – 3.12.
+#
+# package       version   PyPI release date
+# statsbombpy   1.16.0    UNVERIFIED — CHECK PYPI.ORG
+# pandas        2.2.3     2024-09-20
+# numpy         2.1.3     2024-11-02
+# scikit-learn  1.5.2     2024-09-11
+# umap-learn    0.5.7     2024-10-28 (UNVERIFIED day — CHECK PYPI.ORG)
+
+statsbombpy==1.16.0
+pandas==2.2.3
+numpy==2.1.3
+scikit-learn==1.5.2
+umap-learn==0.5.7

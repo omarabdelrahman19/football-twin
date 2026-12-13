@@ -1,0 +1,19 @@
+# Local environment
+venv/
+.env
+
+# Data (raw/intermediate data stays local; export JSON is included for GitHub Pages)
+/data/
+/web/data/*
+!/web/data/players_scouting.json
+
+# Local recordings
+*.mp4
+
+# Python artefacts
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# OS noise
+.DS_Store
